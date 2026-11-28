@@ -30,6 +30,7 @@ kotlin {
             implementation(libs.serialization.json)
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.websockets)
+            implementation(libs.koin.core)
         }
         iosMain.dependencies {
             // HttpClient() discovers this engine (NSURLSession) automatically.

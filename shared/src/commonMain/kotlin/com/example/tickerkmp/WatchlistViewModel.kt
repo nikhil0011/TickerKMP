@@ -27,8 +27,11 @@ class WatchlistViewModel : BaseViewModel {
         this.repository = repository
     }
 
-    /** Swift boundary: `WatchlistViewModel(repository:)`. */
-    constructor(repository: MarketRepository) : super() {
+    /*
+     * Swift boundary: both constructors are internal. Swift calls `ViewModels.shared.watchlist()`.
+     * Kotlin default argument values are not visible from Swift, which no longer matters here.
+     */
+    internal constructor(repository: MarketRepository) : super() {
         this.repository = repository
     }
 

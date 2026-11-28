@@ -19,15 +19,8 @@ private val RETRY_DELAY = 5.seconds
 private const val CANDLE_INTERVAL = "1h"
 private const val CANDLE_LIMIT = 100
 
+/** Swift boundary: no visible constructor. Koin builds it (see Koin.kt). */
 class MarketRepository internal constructor(private val source: MarketDataSource) {
-
-    /*
-     * Swift boundary: `MarketRepository(simulateOffline: false)`.
-     * Kotlin default argument values are not visible from Swift, so none is declared.
-     */
-    constructor(simulateOffline: Boolean) : this(
-        if (simulateOffline) OfflineDataSource() else BinanceDataSource(),
-    )
 
     val symbols: List<String> = listOf("BTCUSDT", "ETHUSDT")
 

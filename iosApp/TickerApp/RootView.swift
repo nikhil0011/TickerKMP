@@ -5,14 +5,8 @@ import SwiftUI
 struct RootView: View {
     /// KMP boundary: `@StateObject` creates the holder once per view identity and releases it
     /// with the view, which closes the Kotlin view model.
-    @StateObject private var holder = KotlinViewModelHolder(
-        WatchlistViewModel(
-            // Enable "-offline" in the scheme's launch arguments to exercise the mock fallback.
-            repository: MarketRepository(
-                simulateOffline: ProcessInfo.processInfo.arguments.contains("-offline")
-            )
-        )
-    )
+    /// Kotlin builds the view model and its dependencies; this view only owns the result.
+    @StateObject private var holder = KotlinViewModelHolder(ViewModels.shared.watchlist())
 
     private var viewModel: WatchlistViewModel { holder.viewModel }
 

@@ -34,7 +34,7 @@ internal object MockMarketData {
     }
 }
 
-/** Behaves like a device with no network; used by `MarketRepository(simulateOffline = true)`. */
+/** Behaves like a device with no network; used by `initKoin(simulateOffline = true)`. */
 internal class OfflineDataSource : MarketDataSource {
     override suspend fun klines(symbol: String, interval: String, limit: Int): List<Candle> =
         throw kotlinx.io.IOException("Simulated offline mode")
