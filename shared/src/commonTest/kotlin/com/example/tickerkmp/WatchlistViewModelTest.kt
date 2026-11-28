@@ -16,7 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-private class FakeSource(private val feed: (attempt: Int) -> Flow<Trade>) : MarketDataSource {
+internal class FakeSource(private val feed: (attempt: Int) -> Flow<Trade>) : MarketDataSource {
     private var attempts = 0
 
     override suspend fun klines(symbol: String, interval: String, limit: Int): List<Candle> = emptyList()

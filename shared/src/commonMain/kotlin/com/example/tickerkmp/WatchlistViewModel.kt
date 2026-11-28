@@ -2,11 +2,7 @@ package com.example.tickerkmp
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -23,18 +19,19 @@ import kotlinx.coroutines.launch
 /** At most four UI updates per second, however fast trades arrive. */
 private const val PUBLISH_INTERVAL_MILLIS = 250L
 
-/**
- * A plain Kotlin class, not an Android ViewModel: nothing manages its lifecycle for us.
- * The owner calls [start], and [close] when finished (Swift's ARC does not cancel coroutines).
- */
-class WatchlistViewModel internal constructor(
-    private val repository: MarketRepository,
-    dispatcher: CoroutineDispatcher,
-) {
-    /** Swift boundary: `WatchlistViewModel(repository:)`. */
-    constructor(repository: MarketRepository) : this(repository, Dispatchers.Default)
+/** The owner calls [start], and [close] (see [BaseViewModel]) when finished. */
+class WatchlistViewModel : BaseViewModel {
+    private val repository: MarketRepository
 
-    private val scope = CoroutineScope(SupervisorJob() + dispatcher)
+    internal constructor(repository: MarketRepository, dispatcher: CoroutineDispatcher) : super(dispatcher) {
+        this.repository = repository
+    }
+
+    /** Swift boundary: `WatchlistViewModel(repository:)`. */
+    constructor(repository: MarketRepository) : super() {
+        this.repository = repository
+    }
+
     private var feedJob: Job? = null
 
     private val _state = MutableStateFlow<WatchlistState>(WatchlistState.Loading)
@@ -125,9 +122,8 @@ class WatchlistViewModel internal constructor(
     @Throws(CandleLoadException::class, CancellationException::class)
     suspend fun loadCandles(symbol: String): CandleSeries = repository.loadCandles(symbol)
 
-    /** Cancels all work and releases the HTTP client. The instance cannot be reused. */
-    fun close() {
-        scope.cancel()
+    /** Releases the HTTP client once [close] has cancelled the feed. */
+    override fun onClose() {
         repository.close()
     }
 }
