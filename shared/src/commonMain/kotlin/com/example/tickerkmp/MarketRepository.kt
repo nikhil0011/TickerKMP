@@ -67,6 +67,4 @@ class MarketRepository internal constructor(private val source: MarketDataSource
         platformLog("MarketRepository", "Using mock candles for $symbol: ${cause.message}")
         return CandleSeries(symbol, MockMarketData.candles(symbol, CANDLE_LIMIT), isMock = true)
     }
-
-    internal fun close() = source.close()
 }

@@ -7,8 +7,16 @@ import org.koin.mp.KoinPlatform
 
 /** The object graph. `single` is one instance per app; `factory` is a new one per request. */
 internal fun marketModule(simulateOffline: Boolean) = module {
-    // Lazy: never created in offline mode. No engine named, so Ktor picks Darwin on iOS.
-    single { HttpClient() }
+    /*
+     * One HttpClient for the whole app, configured once. Lazy: never created in offline mode.
+     * No engine named, so Ktor picks Darwin on iOS.
+     *
+     * It is never closed: it belongs to the app, not to a screen. A view model that closed it
+     * would break networking for every other user, and a closed client cannot be reopened.
+     * The OS reclaims it when the process ends. Individual requests and sockets are still
+     * released by cancelling the coroutine that uses them.
+     */
+    single { HttpClient().configuredForBinance() }
     single<MarketDataSource> {
         if (simulateOffline) OfflineDataSource() else BinanceDataSource(get())
     }

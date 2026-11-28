@@ -12,5 +12,6 @@ internal interface MarketDataSource {
      */
     fun trades(symbols: List<String>): Flow<Trade>
 
-    fun close() {}
+    // No close(): implementations own nothing that outlives a call. The HttpClient is app-wide
+    // (see Koin.kt), and each socket ends when its flow is cancelled.
 }

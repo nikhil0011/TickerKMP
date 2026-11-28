@@ -27,12 +27,8 @@ internal fun HttpClient.configuredForBinance(): HttpClient = config {
     install(WebSockets)
 }
 
-internal class BinanceDataSource(
-    // No engine named: Ktor picks the one on the classpath (Darwin on iOS).
-    baseClient: HttpClient = HttpClient(),
-) : MarketDataSource {
-    private val client = baseClient.configuredForBinance()
-    private val ownedClient = baseClient
+/** Uses, but does not own, [client], which must be [configuredForBinance]. */
+internal class BinanceDataSource(private val client: HttpClient) : MarketDataSource {
 
     override suspend fun klines(symbol: String, interval: String, limit: Int): List<Candle> {
         val body = client.get(REST_URL) {
@@ -61,10 +57,5 @@ internal class BinanceDataSource(
         } finally {
             session.cancel()
         }
-    }
-
-    override fun close() {
-        client.close()
-        ownedClient.close()
     }
 }

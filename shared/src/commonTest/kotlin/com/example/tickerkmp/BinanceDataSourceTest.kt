@@ -17,7 +17,7 @@ class BinanceDataSourceTest {
 
     private fun repository(status: HttpStatusCode, body: String): Pair<MarketRepository, MockEngine> {
         val engine = MockEngine { respond(body, status) }
-        return MarketRepository(BinanceDataSource(HttpClient(engine))) to engine
+        return MarketRepository(BinanceDataSource(HttpClient(engine).configuredForBinance())) to engine
     }
 
     @Test

@@ -19,7 +19,13 @@ import kotlinx.coroutines.launch
 /** At most four UI updates per second, however fast trades arrive. */
 private const val PUBLISH_INTERVAL_MILLIS = 250L
 
-/** The owner calls [start], and [close] (see [BaseViewModel]) when finished. */
+/**
+ * The owner calls [start], and [close] (see [BaseViewModel]) when finished.
+ *
+ * Closing cancels this instance's coroutines, including its trade socket. It deliberately does
+ * not override `onClose` to close the repository or HttpClient: both are app-wide singletons
+ * shared with every other view model (see Koin.kt).
+ */
 class WatchlistViewModel : BaseViewModel {
     private val repository: MarketRepository
 
@@ -125,8 +131,4 @@ class WatchlistViewModel : BaseViewModel {
     @Throws(CandleLoadException::class, CancellationException::class)
     suspend fun loadCandles(symbol: String): CandleSeries = repository.loadCandles(symbol)
 
-    /** Releases the HTTP client once [close] has cancelled the feed. */
-    override fun onClose() {
-        repository.close()
-    }
 }
