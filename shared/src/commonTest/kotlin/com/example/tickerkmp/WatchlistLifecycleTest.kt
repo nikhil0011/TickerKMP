@@ -17,6 +17,7 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -98,6 +99,26 @@ class WatchlistLifecycleTest {
             ),
             events,
         )
+        viewModel.close()
+    }
+
+    @Test
+    fun firstPriceWaitsForTheFirstTick() = runTest {
+        val viewModel = viewModel(
+            FakeSource {
+                flow {
+                    emit(Trade("BTCUSDT", 1.0))
+                    awaitCancellation()
+                }
+            },
+        )
+        viewModel.start()
+
+        advanceTimeBy(250) // runs everything scheduled before t = 250
+        assertEquals(WatchlistState.Loading, viewModel.state.value)
+
+        runCurrent() // the tick at t = 250
+        assertIs<WatchlistState.Loaded>(viewModel.state.value)
         viewModel.close()
     }
 

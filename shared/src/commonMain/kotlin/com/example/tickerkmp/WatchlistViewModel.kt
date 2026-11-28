@@ -2,10 +2,10 @@ package com.example.tickerkmp
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -13,6 +13,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -84,16 +87,24 @@ class WatchlistViewModel : BaseViewModel {
         start()
     }
 
+    @OptIn(FlowPreview::class) // for sample
     private suspend fun runFeed() = coroutineScope {
         val prices = MutableStateFlow<Map<String, TickerPrice>>(emptyMap())
 
-        // StateFlow conflates: while this collector sleeps, only the newest map is kept.
-        launch {
-            prices.filter { it.isNotEmpty() }.collect { latest ->
+        /*
+         * sample() publishes the newest map on a fixed 250 ms clock that starts with collection,
+         * and publishes nothing on a tick with no change. Unlike "publish, then delay":
+         *  - the first value (and the first after a quiet spell) waits for the next tick, so up
+         *    to 250 ms, instead of appearing immediately;
+         *  - a value still waiting for its tick is dropped if the feed fails;
+         *  - the clock keeps ticking while the feed is quiet, until the feed is cancelled.
+         */
+        prices.filter { it.isNotEmpty() }
+            .sample(PUBLISH_INTERVAL_MILLIS)
+            .onEach { latest ->
                 _state.value = WatchlistState.Loaded(repository.symbols.mapNotNull(latest::get))
-                delay(PUBLISH_INTERVAL_MILLIS)
             }
-        }
+            .launchIn(this)
 
         var connected: Boolean? = null // null until the first success or failure
         repository.priceFeed().collect { update ->

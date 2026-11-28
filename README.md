@@ -170,6 +170,7 @@ through `.shared`.
 | `KotlinViewModelHolder` | `TickerApp` held the view model, never closed | `RootView` owns it, closed on `deinit` | an explicit owner that stops coroutines |
 | Koin | Swift built `MarketRepository` | Swift asks `ViewModels` | dependencies stay in Kotlin; smaller Swift API |
 | Shared `HttpClient` | created by the data source, closed with the view model | app-wide `single` | closing one screen cannot break others |
+| `Flow.sample` throttle | publish, then `delay(250)` | `sample(250)` | the intent reads directly; first value now waits up to 250 ms |
 
 ## The Swift API without SKIE vs with SKIE
 
