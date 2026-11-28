@@ -1,0 +1,30 @@
+import Shared
+import SwiftUI
+
+/// Owns what must outlive individual screens: navigation, the feed, and event toasts.
+struct RootView: View {
+    let viewModel: WatchlistViewModel
+
+    @State private var toast: Toast?
+
+    var body: some View {
+        NavigationStack {
+            WatchlistView(viewModel: viewModel)
+                .navigationDestination(for: String.self) { symbol in
+                    CandleDetailView(viewModel: viewModel, symbol: symbol)
+                }
+        }
+        .toast($toast)
+        // KMP boundary: a Kotlin SharedFlow consumed as an AsyncSequence (thanks to SKIE).
+        // The loop never finishes by itself; SwiftUI cancels the task, which cancels collection.
+        .task {
+            for await event in viewModel.events {
+                toast = Toast(event: event)
+            }
+        }
+        // Declared after the collector because events are not replayed to late subscribers.
+        .task {
+            viewModel.start()
+        }
+    }
+}
