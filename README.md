@@ -18,6 +18,7 @@ iosApp/   SwiftUI (iOS 17+): screens, chart, toast            <- via local Swift
 | Ktor | 3.6.2 |
 | kotlinx.coroutines | 1.11.0 |
 | kotlinx.serialization | 1.13.0 |
+| Koin | 4.2.2 |
 | Gradle (wrapper) | 9.7.0 |
 
 Built and checked with Xcode 26.2 and JDK 20 on an Apple silicon Mac. You need a JDK 17 or newer and
@@ -56,7 +57,8 @@ xcodebuild -project iosApp/TickerApp.xcodeproj -scheme TickerApp \
 ```
 
 After changing Kotlin code, repeat step 2, then build in Xcode. Xcode does not run Gradle for you.
-If Xcode keeps using an old framework, use *Product > Clean Build Folder*.
+Incremental builds can keep using the old framework, typically showing "cannot find ... in scope"
+for something you just added. Use *Product > Clean Build Folder* (or `xcodebuild clean build`).
 
 For a physical device, select your team under *Signing & Capabilities*. Only arm64 devices and
 Apple silicon simulators are targeted (there is no `iosX64` slice).
@@ -96,6 +98,7 @@ Kotlin paths are under `shared/src/commonMain/kotlin/com/example/tickerkmp/`. Se
 | Targets and source sets | `shared/build.gradle.kts` (`commonMain`, `iosMain`, `jvmMain`) | one slice per iOS target |
 | `expect` / `actual` | `Logger.kt`; `Logger.ios.kt` (NSLog), `Logger.jvm.kt` | not exported (`internal`) |
 | Platform-specific engine | Ktor Darwin dependency in `iosMain`; `HttpClient()` finds it | not visible |
+| Dependency injection | `Koin.kt` (`marketModule`, `initKoin`, `ViewModels`) | `doInitKoin` in `TickerApp.swift`, `ViewModels.shared.watchlist()` |
 | REST + serialization | `BinanceDataSource.kt`, `BinanceParsing.kt` | not visible |
 | WebSocket as a `Flow` | `BinanceDataSource.trades` | not visible |
 | Retry and mock fallback | `MarketRepository.kt`, `MockMarketData.kt` | `PriceSource`, `CandleSeries.isMock` |
@@ -106,9 +109,9 @@ Kotlin paths are under `shared/src/commonMain/kotlin/com/example/tickerkmp/`. Se
 | `suspend` + `@Throws` | `loadCandles` | `try await` in `CandleDetailView.swift` |
 | Data classes and `List` | `Models.kt` | `loaded.prices`, `CandlestickChart.swift` |
 | `Long` timestamps | `Candle.openTimeMillis` | `Int64`, converted to `Date` in Swift |
-| Constructors | `MarketRepository(simulateOffline)` | `TickerApp.swift` |
-| Coroutine lifetime | `CoroutineScope` in `WatchlistViewModel`, `close()` | `start()` from `RootView.swift` |
-| `internal` visibility | `MarketDataSource`, `Trade` | hidden: your tool for a small Swift API |
+| Coroutine lifetime | `BaseViewModel.kt` (`scope`, `close()`) | `KotlinViewModelHolder.swift`, `start()` in `RootView.swift` |
+| `internal` visibility | constructors, `MarketDataSource`, `Trade` | hidden: your tool for a small Swift API |
+| `@HiddenFromObjC` | `BaseViewModel.scope`, `onClose()` | hidden even though `protected` would not be |
 
 Data flow for prices:
 
@@ -116,6 +119,57 @@ Data flow for prices:
 Binance socket -> BinanceDataSource.trades -> MarketRepository.priceFeed (retry, offline signal)
   -> WatchlistViewModel (state + events, max 4 updates/s) -> for await -> @State -> SwiftUI
 ```
+
+## Lifecycle ownership
+
+Every object that runs coroutines needs one owner that stops them.
+
+```
+RootView ──@StateObject──► KotlinViewModelHolder ──holds──► WatchlistViewModel : BaseViewModel
+                                    │ deinit                          │ scope
+                                    └──────────► close() ─────────────┴─► cancels feed and socket
+```
+
+- **Kotlin, `BaseViewModel`:** owns a `CoroutineScope`. `close()` cancels it, then calls `onClose()`
+  for subclasses that hold something else. A closed instance cannot be restarted.
+- **Swift, `KotlinViewModelHolder`:** ARC alone does not cancel Kotlin coroutines. Dropping the
+  Swift reference leaves the scope, and therefore the socket, running. The holder calls `close()` in
+  `deinit`.
+- **`@StateObject`:** creates the holder once per view identity and releases it with the view. For
+  `RootView` that is the life of the window. A screen with its own view model would follow the same
+  pattern, and leaving it for good would close that view model.
+- **`start()` is separate from creation,** so `RootView` can subscribe to events first. Cancelling a
+  `.task` only stops Swift from collecting; it does not stop the Kotlin feed.
+
+### Why the shared HttpClient is never closed per screen
+
+Koin provides one `HttpClient` as a `single`. It holds the connection resources that all requests
+share, and it belongs to the app, not to any screen. View models are a `factory`: many can come and
+go while that client lives on. If one of them closed it in `onClose()`, every other user would start
+failing, and a closed client cannot be reopened. So `WatchlistViewModel` does not override
+`onClose()`, and neither the repository nor the data source has a `close()`.
+
+Nothing leaks as a result: cancelling a view model's scope cancels its requests, and the `finally`
+block in `BinanceDataSource.trades` cancels that socket's session. The client itself lasts until the
+process ends.
+
+## Dependency injection
+
+`initKoin(simulateOffline)` runs once in `TickerApp.init`. A second call throws, and so does
+`ViewModels.shared.watchlist()` if it runs first; either would terminate the app.
+
+Swift sees only those two entry points. Kotlin's `initKoin` becomes `doInitKoin` because
+Objective-C reserves the `init` prefix for initializers, and the `object ViewModels` is reached
+through `.shared`.
+
+## What changed in the refactor, and why
+
+| Change | Before | Now | Why |
+|---|---|---|---|
+| `BaseViewModel` | each view model managed its own scope | inherited `scope` and `close()` | lifecycle written once |
+| `KotlinViewModelHolder` | `TickerApp` held the view model, never closed | `RootView` owns it, closed on `deinit` | an explicit owner that stops coroutines |
+| Koin | Swift built `MarketRepository` | Swift asks `ViewModels` | dependencies stay in Kotlin; smaller Swift API |
+| Shared `HttpClient` | created by the data source, closed with the view model | app-wide `single` | closing one screen cannot break others |
 
 ## The Swift API without SKIE vs with SKIE
 
@@ -218,15 +272,16 @@ With SKIE it is a real Swift `enum` and the `default` goes away.
 
 - **`@Throws` is a contract.** An exception that reaches Swift and is not listed terminates the app.
   Include `CancellationException` on suspend functions.
-- **ARC does not stop coroutines.** Dropping the Swift reference to `WatchlistViewModel` leaves its
-  scope running. Call `close()`. This app keeps one instance for its whole life.
+- **ARC does not stop coroutines.** See [Lifecycle ownership](#lifecycle-ownership).
+- **`protected` is still exported to Swift.** Use `@HiddenFromObjC` to keep a member out.
 - **Flows never complete here.** Code after a `for await` over `state` or `events` only runs once the
   task is cancelled.
 - **SwiftUI does not observe Kotlin.** Copy each emission into `@State` (or an `@Observable` wrapper).
 - **Events can be missed.** `events` has no replay, so subscribe before calling `start()`. The two
   `.task` modifiers in `RootView` rely on the first failure taking longer than subscribing, which is
   true in practice but not guaranteed. If an event must never be lost, model it as state.
-- **No Kotlin default arguments in Swift** with this setup, which is why constructors are explicit.
+- **No Kotlin default arguments in Swift** with this setup, so Swift-facing functions take every
+  argument explicitly.
 - **Swift 5 language mode** is used, to keep Swift 6 `Sendable` checks on Kotlin types out of the way.
 - **SKIE analytics** are switched off in `shared/build.gradle.kts` (they are on by default).
 
