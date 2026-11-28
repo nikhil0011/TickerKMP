@@ -9,6 +9,7 @@
 /* Begin PBXBuildFile section */
 		07D72656A3CE7A67A0A68B76 /* SharedKit in Frameworks */ = {isa = PBXBuildFile; productRef = 2DA608DC51386EE07845574F /* SharedKit */; };
 		48E425488303F5D9CE35E659 /* Toast.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2D9CFAEF941260F6B1EDBA9 /* Toast.swift */; };
+		5C8DF184DC7AB99A85231381 /* KotlinViewModelHolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = C218BB8CE45812B5417EE6C2 /* KotlinViewModelHolder.swift */; };
 		93B9B8FC1EAD66331C2AFA54 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8E4D5D861AD90EB67E4BFB51 /* RootView.swift */; };
 		948EB95B715C34B7ED330DBF /* CandleDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4940950E5E0DE8668315C67C /* CandleDetailView.swift */; };
 		9FDEA0A097E8D7D07833DE08 /* TickerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF20E27916EFAE0297CDBDB1 /* TickerApp.swift */; };
@@ -24,6 +25,7 @@
 		8E4D5D861AD90EB67E4BFB51 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		BF20E27916EFAE0297CDBDB1 /* TickerApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TickerApp.swift; sourceTree = "<group>"; };
 		C0D693BF5E2B192762CCDB6B /* TickerApp.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TickerApp.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C218BB8CE45812B5417EE6C2 /* KotlinViewModelHolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KotlinViewModelHolder.swift; sourceTree = "<group>"; };
 		E2D9CFAEF941260F6B1EDBA9 /* Toast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Toast.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -53,6 +55,7 @@
 			children = (
 				4940950E5E0DE8668315C67C /* CandleDetailView.swift */,
 				4361A9E21D95F7CDB19EAE8B /* CandlestickChart.swift */,
+				C218BB8CE45812B5417EE6C2 /* KotlinViewModelHolder.swift */,
 				8E4D5D861AD90EB67E4BFB51 /* RootView.swift */,
 				BF20E27916EFAE0297CDBDB1 /* TickerApp.swift */,
 				E2D9CFAEF941260F6B1EDBA9 /* Toast.swift */,
@@ -139,6 +142,7 @@
 			files = (
 				948EB95B715C34B7ED330DBF /* CandleDetailView.swift in Sources */,
 				E5379A5DE35B4E58AC8E3D86 /* CandlestickChart.swift in Sources */,
+				5C8DF184DC7AB99A85231381 /* KotlinViewModelHolder.swift in Sources */,
 				93B9B8FC1EAD66331C2AFA54 /* RootView.swift in Sources */,
 				9FDEA0A097E8D7D07833DE08 /* TickerApp.swift in Sources */,
 				48E425488303F5D9CE35E659 /* Toast.swift in Sources */,

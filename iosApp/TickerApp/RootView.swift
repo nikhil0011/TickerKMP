@@ -3,7 +3,18 @@ import SwiftUI
 
 /// Owns what must outlive individual screens: navigation, the feed, and event toasts.
 struct RootView: View {
-    let viewModel: WatchlistViewModel
+    /// KMP boundary: `@StateObject` creates the holder once per view identity and releases it
+    /// with the view, which closes the Kotlin view model.
+    @StateObject private var holder = KotlinViewModelHolder(
+        WatchlistViewModel(
+            // Enable "-offline" in the scheme's launch arguments to exercise the mock fallback.
+            repository: MarketRepository(
+                simulateOffline: ProcessInfo.processInfo.arguments.contains("-offline")
+            )
+        )
+    )
+
+    private var viewModel: WatchlistViewModel { holder.viewModel }
 
     @State private var toast: Toast?
 
