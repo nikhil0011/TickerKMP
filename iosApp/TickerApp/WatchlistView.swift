@@ -16,6 +16,14 @@ struct WatchlistView: View {
     var body: some View {
         content
             .navigationTitle("Watchlist")
+            .safeAreaInset(edge: .bottom) {
+                // KMP boundary: a top-level Kotlin function -> a global Swift function (SKIE).
+                // It calls the iOS `actual`; Swift never sees the expect/actual pair.
+                Text(platformCaption())
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 8)
+            }
             // KMP boundary: Kotlin StateFlow -> `for await`. Runs on the main actor, so
             // assigning to @State is safe even though Kotlin emits from a background thread.
             .task {
